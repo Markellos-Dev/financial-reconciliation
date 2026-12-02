@@ -1,6 +1,7 @@
 """Wait for a local service before running the live API demonstration."""
 import os
 import time
+from http.client import HTTPException
 from urllib.error import URLError
 from urllib.request import urlopen
 
@@ -12,7 +13,7 @@ while time.monotonic() < deadline:
             if response.status == 200:
                 print("API ready")
                 break
-    except (URLError, TimeoutError):
+    except (URLError, OSError, HTTPException):
         pass
     time.sleep(0.5)
 else:
