@@ -1,0 +1,11 @@
+spring:
+  datasource:
+    url: ${TEST_DATABASE_URL:jdbc:h2:mem:reconciliation;MODE=Oracle;DATABASE_TO_UPPER=false;DB_CLOSE_DELAY=-1}
+    username: ${TEST_DATABASE_USER:sa}
+    password: ${TEST_DATABASE_PASSWORD:}
+  mvc:
+    problemdetails:
+      enabled: true
+app:
+  admin-password: test-admin-password
+  member-password: test-member-password

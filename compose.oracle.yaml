@@ -1,0 +1,29 @@
+services:
+  oracle:
+    image: container-registry.oracle.com/database/free:latest
+    environment:
+      ORACLE_PWD: ${ORACLE_PASSWORD:?Set ORACLE_PASSWORD in .env}
+    ports: ["127.0.0.1:1521:1521"]
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+      - ./oracle/setup:/opt/oracle/scripts/startup:ro
+    healthcheck:
+      test: ["CMD-SHELL", "echo 'SELECT 1 FROM dual;' | sqlplus -s / as sysdba | grep -q '1'"]
+      interval: 30s
+      timeout: 10s
+      retries: 20
+      start_period: 120s
+  api:
+    build: .
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD}
+      MEMBER_PASSWORD: ${MEMBER_PASSWORD:?Set MEMBER_PASSWORD}
+      DATABASE_URL: jdbc:oracle:thin:@oracle:1521/FREEPDB1
+      DATABASE_USER: portfolio
+      DATABASE_PASSWORD: ${ORACLE_PASSWORD:?Set ORACLE_PASSWORD}
+    depends_on:
+      oracle:
+        condition: service_healthy
+volumes:
+  oracle-data:

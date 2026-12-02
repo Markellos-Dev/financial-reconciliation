@@ -1,0 +1,200 @@
+openapi: 3.0.3
+info:
+  title: Financial Reconciliation Service
+  version: 1.0.0
+servers:
+- url: http://localhost:8080
+security:
+- basicAuth: []
+paths:
+  /api/imports/{source}:
+    post:
+      summary: Import CSV atomically (admin)
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Batch'
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Role denied
+        '404':
+          description: Resource not found
+        '409':
+          description: Conflict
+      parameters:
+      - name: source
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - INTERNAL
+          - PROVIDER
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          maxLength: 100
+          pattern: ^[A-Za-z0-9._-]+$
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+  /api/reconciliations:
+    post:
+      summary: Reconcile two batches (admin)
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Run'
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Role denied
+        '404':
+          description: Resource not found
+        '409':
+          description: Conflict
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRun'
+  /api/reconciliations/{id}/results:
+    get:
+      summary: List results (admin)
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Result'
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Role denied
+        '404':
+          description: Resource not found
+        '409':
+          description: Conflict
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum:
+          - MATCHED
+          - DUPLICATE
+          - AMOUNT_MISMATCH
+          - MISSING_INTERNAL
+          - MISSING_PROVIDER
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          default: 20
+          minimum: 1
+          maximum: 100
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+components:
+  securitySchemes:
+    basicAuth:
+      type: http
+      scheme: basic
+  schemas:
+    Batch:
+      type: object
+      properties:
+        id:
+          type: string
+        source:
+          type: string
+          enum:
+          - INTERNAL
+          - PROVIDER
+        rowCount:
+          type: integer
+    Run:
+      type: object
+      properties:
+        id:
+          type: string
+        internalBatchId:
+          type: string
+        providerBatchId:
+          type: string
+    CreateRun:
+      type: object
+      required:
+      - internalBatchId
+      - providerBatchId
+      properties:
+        internalBatchId:
+          type: string
+          minLength: 1
+        providerBatchId:
+          type: string
+          minLength: 1
+    Result:
+      type: object
+      properties:
+        id:
+          type: string
+        reference:
+          type: string
+        account:
+          type: string
+        currency_code:
+          type: string
+        status:
+          type: string
+        internal_count:
+          type: integer
+        provider_count:
+          type: integer
+        internal_amount:
+          type: number
+          nullable: true
+          description: Exact decimal serialized as a JSON number; use a decimal-aware
+            client
+        provider_amount:
+          type: number
+          nullable: true
+          description: Exact decimal serialized as a JSON number; use a decimal-aware
+            client

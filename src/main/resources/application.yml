@@ -1,0 +1,28 @@
+spring:
+  application:
+    name: financial-reconciliation
+  datasource:
+    url: ${DATABASE_URL:jdbc:h2:file:./data/reconciliation;MODE=Oracle;DATABASE_TO_UPPER=false}
+    username: ${DATABASE_USER:sa}
+    password: ${DATABASE_PASSWORD:}
+  flyway:
+    enabled: true
+  mvc:
+    problemdetails:
+      enabled: true
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 3MB
+app:
+  admin-password: ${ADMIN_PASSWORD}
+  member-password: ${MEMBER_PASSWORD}
+server:
+  port: ${PORT:8080}
+  error:
+    include-message: never
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

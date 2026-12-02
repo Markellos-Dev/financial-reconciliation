@@ -1,0 +1,4 @@
+{
+  "ADMIN_PASSWORD": "replace-with-a-strong-admin-password",
+  "MEMBER_PASSWORD": "replace-with-a-different-member-password"
+}

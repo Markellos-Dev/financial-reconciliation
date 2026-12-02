@@ -1,0 +1,35 @@
+name: Build and test
+'on':
+- push
+- pull_request
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '21'
+        cache: maven
+    - run: mvn -B verify
+    - run: docker build -t portfolio-api:${{ github.sha }} .
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: test-results
+        path: target/surefire-reports
+    - name: Run container API demo
+      run: |
+        cp .env.example .env
+        docker compose up -d --build
+        python3 scripts/wait_for_health.py
+        python3 scripts/demo.py
+    - name: Container logs on failure
+      if: failure()
+      run: docker compose logs
+    - name: Stop demo containers
+      if: always()
+      run: docker compose down --volumes
